@@ -1,6 +1,8 @@
 # 1001 Nights — Dinner Rush
 
-A fast-paced first-person 3D restaurant service game built with Three.js. The dining room is the 1001 Nuits restaurant from the supplied photos: red corrugated wall, pink flower wall, gold mirrors, sushi bar, corridor, wood ceiling and kitchen prep station. The map uses the existing restaurant layout, with a food prep station, garnish tubs, a chef and a roaming boss added.
+A fast-paced first-person 3D restaurant service game built with Three.js. The dining room is modeled on the 1001 Nuits Cuisine Asiatique interior from its Google Maps photosphere: charcoal painted-brick walls with steel-framed mirrors, a row of red tufted booth banquettes along the west wall, white marble tables with black spindle chairs and red seats, curved timber ceiling arches, a bright glass entrance with the green 1001 logo, and a dark slatted bar with pop-art panels. A stainless food prep pass, a chef and a red-lit ribbed alcove sit on the back wall.
+
+Ten seats are served: six in three booth nooks where guests face each other across marble tables, and four at two centre tables. The other tables, the bar, the east banquette and the booths at either end are set dressing.
 
 It is 11:47 PM and the room is full. Load up to **nine plates on one big platter** at the kitchen food prep station, read each table's order bubble, top every dish the way they asked, and sprint it to the table before the patience bar runs out.
 

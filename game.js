@@ -39,7 +39,7 @@ const WALK_SPEED = 5.6;
 const SPRINT_SPEED = 7.3;
 const EYE = 1.62;
 const PREP_RADIUS = 2.55;
-const SERVE_RADIUS = 2.75;
+const SERVE_RADIUS = 3.5;
 const PUNCH_RANGE = 2.6;
 const PUNCH_ARC = Math.cos(0.78);
 const BEST_KEY = 'nights1001.rush.best';
@@ -661,20 +661,28 @@ const rectSeat = (cx, cz, rot, lx, lz, table) => {
   return { x: cx + ox, z: cz + oz, ry: Math.atan2(-lx, -lz) + rot, table };
 };
 
+// 1001 Nuits layout: three booth nooks on the west banquette wall
+// (two seats each) and two centre tables inside the room (two seats each).
 const SEAT_DEFS = [
-  roundSeat(-9.25, -7.55, 2.35, 'TABLE 1'),
-  roundSeat(-9.25, -10.15, 0.6, 'TABLE 2'),
-  roundSeat(-4.6, -9.3, 0.55, 'TABLE 3'),
-  roundSeat(-4.6, -9.3, 2.15, 'TABLE 3'),
-  roundSeat(-4.65, 0.45, 0.35, 'TABLE 4'),
-  roundSeat(-4.65, 0.45, 2.5, 'TABLE 4'),
-  roundSeat(-4.3, -3.25, 2.3, 'TABLE 5'),
-  rectSeat(5.25, -6.15, 0.03, 0.46, 0.95, 'TABLE 6'),
-  rectSeat(5.25, -6.15, 0.03, -0.46, -0.95, 'TABLE 6'),
-  rectSeat(4.85, -0.4, 0.02, 0.46, 0.95, 'TABLE 7'),
+  { x: -10.34, z: -4.9, ry: Math.PI / 2, table: 'TABLE 1' },   // booth 1, wall bench
+  { x: -8.3, z: -4.9, ry: -Math.PI / 2, table: 'TABLE 1' },    // booth 1, inner bench
+  { x: -10.34, z: -2.7, ry: Math.PI / 2, table: 'TABLE 2' },   // booth 2, wall bench
+  { x: -8.3, z: -2.7, ry: -Math.PI / 2, table: 'TABLE 2' },    // booth 2, inner bench
+  { x: -10.34, z: -0.5, ry: Math.PI / 2, table: 'TABLE 3' },   // booth 3, wall bench
+  { x: -8.3, z: -0.5, ry: -Math.PI / 2, table: 'TABLE 3' },    // booth 3, inner bench
+  rectSeat(-3.3, -2.0, 0.15, -0.6, 0.97, 'TABLE 4'),           // centre 6-seat, north side
+  rectSeat(-3.3, -2.0, 0.15, 0.6, -0.97, 'TABLE 4'),           // centre 6-seat, south side
+  rectSeat(2.2, 0.5, -0.08, -0.6, 0.97, 'TABLE 5'),            // centre 6-seat by the bar
+  rectSeat(2.2, 0.5, -0.08, 0.6, -0.97, 'TABLE 5'),
 ];
 
-const BOSS_PATROL = [[-6.0, -2.55], [-1.0, -2.5], [0.2, 3.0], [0.2, 5.7], [-2.8, 4.3]];
+// Boss walk loop: kitchen front, north aisle, west booth aisle, south aisle,
+// east aisle beside the bar, then back to the kitchen.
+const BOSS_PATROL = [
+  [4.4, -8.0], [0.2, -9.3], [-6.2, -9.2], [-6.35, -4.0], [-6.3, 2.5],
+  [-6.1, 6.2], [-4.6, 9.2], [0.2, 9.2], [4.9, 9.0], [6.5, 6.0],
+  [6.45, 1.0], [6.4, -4.4], [5.4, -8.2],
+];
 const BOSS_LINES = [
   'You too slow!!',
   'Hadi Lashkar and Sarah I cannot let you work together again.',
@@ -693,7 +701,7 @@ const CHEF_LINES = [
 
 let state = 'title';
 let elapsedReal = 0, elapsed = 0, lastTs = performance.now();
-const player = { pos: new THREE.Vector3(-7.75, 0, -3.35), yaw: 1.72, pitch: -0.02, bob: 0, moveAmt: 0 };
+const player = { pos: new THREE.Vector3(6.2, 0, -8.7), yaw: -0.76, pitch: -0.02, bob: 0, moveAmt: 0 };
 const keys = new Set();
 let attackHeld = false, attackKeyHeld = false;
 let customers = [], boss = null, chef = null, bag = [], bagIdx = 0;
@@ -1058,8 +1066,8 @@ function resetRun() {
   ui.flashOverlay.style.opacity = '0';
   ui.endScreen.classList.add('hidden');
 
-  player.pos.set(-7.75, 0, -3.35);
-  player.yaw = 1.72; player.pitch = -0.02; player.bob = 0; player.moveAmt = 0;
+  player.pos.set(6.2, 0, -8.7);
+  player.yaw = -0.76; player.pitch = -0.02; player.bob = 0; player.moveAmt = 0;
 
   platterView.visible = true;
   platterView.position.copy(PLATTER_BASE);
@@ -1291,11 +1299,16 @@ function updatePrompt() {
     }
     return;
   }
-  let best = null, bd = SERVE_RADIUS;
+  // Prefer the nearest table whose order is on the platter. Booth seats face
+  // each other across a table, so the wall-side guest is farther from the aisle
+  // than the inner-bench guest; without this the wall guest could never be chosen.
+  let best = null, bd = SERVE_RADIUS, bestHas = false;
   for (const c of customers) {
     if (c.state !== 'waiting' || !c.order) continue;
     const d = Math.hypot(player.pos.x - c.pos.x, player.pos.z - c.pos.z);
-    if (d < bd) { bd = d; best = c; }
+    if (d >= SERVE_RADIUS) continue;
+    const has = platter.some((p) => p.key === c.order.key);
+    if (!best || (has && !bestHas) || (has === bestHas && d < bd)) { best = c; bd = d; bestHas = has; }
   }
   nearestCustomer = best;
   if (!best) { hidePrompt(); return; }
@@ -2054,11 +2067,11 @@ function update(step) {
   } else if (state === 'title') {
     elapsed += step;
     camera.position.set(
-      0.3 + Math.sin(elapsed * 0.18) * 0.35,
+      -0.5 + Math.sin(elapsed * 0.16) * 0.3,
       1.72 + Math.sin(elapsed * 0.5) * 0.02,
-      5.6 + Math.cos(elapsed * 0.14) * 0.2
+      8.5 + Math.cos(elapsed * 0.12) * 0.15
     );
-    camera.rotation.set(-0.035 + Math.sin(elapsed * 0.3) * 0.01, 0.12 + Math.sin(elapsed * 0.16) * 0.05, 0);
+    camera.rotation.set(-0.02 + Math.sin(elapsed * 0.3) * 0.01, 0.18 + Math.sin(elapsed * 0.16) * 0.05, 0);
   } else if (state === 'over') {
     elapsedReal += step;
     updateGibs(step * 0.45);
