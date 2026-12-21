@@ -64,6 +64,10 @@ npm start
 
 Open [http://127.0.0.1:4173](http://127.0.0.1:4173) in a desktop browser with a mouse and keyboard.
 
+## Music
+
+Background music is **"Minyo San Kyoku"** by Doug Maxwell / Zac Zinger, from the YouTube Audio Library (free to use). The track loops for the whole shift and follows the **M** sound toggle.
+
 ## Project layout
 
 - `index.html` — page shell, HUD, prep station overlay and menu screens
@@ -71,6 +75,7 @@ Open [http://127.0.0.1:4173](http://127.0.0.1:4173) in a desktop browser with a 
 - `game.js` — game loop, controls, serving, boss and chef, postal mode, gore, end screens
 - `src/world.js` — restaurant geometry, materials, lights and collision layout
 - `src/models.js` — customers, boss, chef, dishes, platter and bare-fist models
+- `assets/minyo-san-kyoku.m4a` — looping background music track
 - `vendor/` — Three.js r170 and BufferGeometryUtils, so the game runs without a build step
 
 ## Tech

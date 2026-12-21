@@ -113,6 +113,19 @@ let soundOn = true;
 try { soundOn = localStorage.getItem(SOUND_KEY) !== 'off'; } catch { /* ignore */ }
 let roomTone = null;
 
+// Background music: "Minyo San Kyoku" by Doug Maxwell / Zac Zinger
+// (YouTube Audio Library, free to use). Loops for the whole shift.
+const bgm = new Audio('assets/minyo-san-kyoku.m4a');
+bgm.loop = true;
+bgm.preload = 'auto';
+bgm.volume = 0.38;
+bgm.muted = !soundOn;
+
+function startBgm() {
+  bgm.muted = !soundOn;
+  if (bgm.paused) bgm.play().catch(() => {});
+}
+
 function ensureAudio() {
   if (!actx) {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -1264,7 +1277,7 @@ function showEnd(reason) {
 
 function startGame() {
   if (state === 'playing') return;
-  ensureAudio(); startRoomTone();
+  ensureAudio(); startRoomTone(); startBgm();
   sfx.click();
   ui.startScreen.classList.add('hidden');
   ui.pauseScreen.classList.add('hidden');
@@ -1854,6 +1867,8 @@ function toggleSound() {
   soundOn = !soundOn;
   try { localStorage.setItem(SOUND_KEY, soundOn ? 'on' : 'off'); } catch { /* ignore */ }
   if (master) master.gain.value = soundOn ? 0.85 : 0;
+  bgm.muted = !soundOn;
+  if (soundOn) startBgm();
   setText(ui.soundBtn, soundOn ? 'ON' : 'OFF');
   if (soundOn) { ensureAudio(); sfx.click(); }
 }
@@ -2160,6 +2175,12 @@ window.__nights = {
   get takoSel() { return [...takoSel]; },
   get bossShout() { return { text: ui.bossShoutText.textContent, hidden: ui.bossShout.classList.contains('hidden') }; },
   get player() { return { x: player.pos.x, z: player.pos.z, yaw: player.yaw, pitch: player.pitch }; },
+  get music() {
+    return {
+      src: bgm.getAttribute('src'), paused: bgm.paused, time: +bgm.currentTime.toFixed(2), loop: bgm.loop, volume: bgm.volume, muted: bgm.muted,
+      readyState: bgm.readyState, duration: Number.isFinite(bgm.duration) ? +bgm.duration.toFixed(1) : null, error: bgm.error ? bgm.error.code : null,
+    };
+  },
   get boss() { return boss ? { x: boss.pos.x, z: boss.pos.z, hp: boss.hp, alive: boss.alive, yaw: boss.yaw, path: boss.path.length } : null; },
   get chef() {
     return chef ? {
