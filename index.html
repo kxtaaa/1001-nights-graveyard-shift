@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0908">
+  <title>1001 Nights — Graveyard Shift</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0908'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%23e9b65a' stroke-width='5'/%3E%3Cpath d='M18 46 36 20' stroke='%23e9b65a' stroke-width='7' stroke-linecap='round'/%3E%3Cpath d='m38 20 5-11 10 8-4 12z' fill='%23c52d24' stroke='%23e9b65a' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Bebas+Neue&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.min.js" } }
+  </script>
+  <script type="module" src="game.js"></script>
+</head>
+<body>
+  <main class="frame" aria-label="1001 Nights: Graveyard Shift">
+    <section class="stage" id="stage">
+      <canvas id="game" aria-label="First-person view of the 1001 Nuits restaurant."></canvas>
+
+      <!-- full-screen effect layers -->
+      <div class="fx-layer" id="goreOverlay" aria-hidden="true"></div>
+      <div class="fx-layer" id="saltOverlay" aria-hidden="true"></div>
+      <div class="fx-layer" id="berserkOverlay" aria-hidden="true"></div>
+      <div class="fx-layer" id="hurtOverlay" aria-hidden="true"></div>
+      <div class="fx-layer" id="flashOverlay" aria-hidden="true"></div>
+
+      <!-- in-game HUD -->
+      <div class="hud" id="hud">
+        <div class="hud-top">
+          <div class="brand-panel">
+            <div class="brand-seal" aria-hidden="true">
+              <span>1001</span>
+            </div>
+            <div class="brand-copy">
+              <strong>1001 NUITS</strong>
+              <span>GRAVEYARD SHIFT</span>
+            </div>
+          </div>
+
+          <div class="boss-panel hidden" id="bossPanel">
+            <div class="boss-heading">
+              <span>SHIFT MANAGER</span>
+              <strong>THE BOSS</strong>
+            </div>
+            <div class="boss-track"><div class="boss-fill" id="bossFill"></div></div>
+          </div>
+
+          <div class="hud-right">
+            <div class="hud-buttons">
+              <button class="icon-btn" id="soundBtn" type="button" title="Sound on/off (M)" aria-label="Toggle sound">ON</button>
+              <button class="icon-btn" id="pauseBtn" type="button" title="Pause (P)" aria-label="Pause game">II</button>
+            </div>
+            <div class="stats-panel">
+              <div class="stat">
+                <span>GREMLINS</span>
+                <strong id="gremlinCount">10</strong>
+              </div>
+              <div class="stat">
+                <span>MESS</span>
+                <strong id="messCount">0</strong>
+              </div>
+              <div class="stat stat-score">
+                <span>SCORE</span>
+                <strong id="scoreValue">0</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="crosshair" id="crosshair" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><b></b>
+        </div>
+        <div class="hitmarker" id="hitmarker" aria-hidden="true">
+          <i></i><i></i><i></i><i></i>
+        </div>
+
+        <div class="bottom-hud">
+          <div class="rage-panel" id="ragePanel">
+            <div class="rage-title">
+              <span class="rage-label">RAGE</span>
+              <span class="rage-status" id="rageStatus">READY</span>
+            </div>
+            <div class="rage-track">
+              <div class="rage-fill" id="rageFill"></div>
+              <div class="rage-ticks" aria-hidden="true"></div>
+            </div>
+            <div class="rage-key"><kbd>Q</kbd> unleash berserk</div>
+          </div>
+
+          <div class="weapon-panel" id="weaponPanel">
+            <div class="weapon-slots">
+              <span class="slot active" id="slotBroom"><kbd>1</kbd> BROOM</span>
+              <span class="slot locked" id="slotShotgun"><kbd>2</kbd> ???</span>
+            </div>
+            <div class="weapon-readout">
+              <span class="weapon-name" id="weaponName">SWEEPING BROOM</span>
+              <strong class="ammo" id="ammoValue">∞</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="toast hidden" id="toast"></div>
+        <div class="interact hidden" id="interactPrompt"><kbd>E</kbd><span id="promptText"></span></div>
+        <div class="subtitle hidden" id="subtitle"></div>
+        <div class="key-hint" id="keyHint">WASD move · Mouse look · LMB swing · Q berserk · E use · 1/2 weapons</div>
+        <div class="berserk-banner" id="berserkBanner" aria-hidden="true">BERSERK</div>
+        <div class="popups" id="popups" aria-hidden="true"></div>
+      </div>
+
+      <!-- start screen -->
+      <div class="screen" id="startScreen">
+        <div class="start-content">
+          <div class="start-left">
+            <div class="eyebrow">1001 NUITS · CUISINE ASIATIQUES · STAFF ONLY</div>
+            <h1 class="logo-title">1001 <em>NIGHTS</em></h1>
+            <div class="sub-title">GRAVEYARD SHIFT</div>
+            <p class="lede">It is 11:47 PM. Ten salt-throwing, table-kicking little gremlins have taken over the dining room. You have a broom, a full tank of rage, and nothing left to lose.</p>
+            <div class="rumour"><span>RUMOUR</span> Something heavy is taped under the kitchen prep station.</div>
+            <button class="btn-primary" id="startBtn" type="button">
+              <span>CLOCK IN</span>
+              <small>Mouse + keyboard · headphones on</small>
+            </button>
+          </div>
+          <div class="start-right">
+            <div class="briefing">
+              <div class="brief-card">
+                <div class="brief-key">WASD</div>
+                <h3>Patrol</h3>
+                <p>Move with WASD. Look with the mouse. Do not let the little monsters hide behind the booths.</p>
+              </div>
+              <div class="brief-card">
+                <div class="brief-key">LMB</div>
+                <h3>Swing</h3>
+                <p>Left click swings the broom in a wide arc. Every hit paints the marble green.</p>
+              </div>
+              <div class="brief-card">
+                <div class="brief-key">Q</div>
+                <h3>Berserk</h3>
+                <p>Rage starts full. Unleash it to move faster, hit harder and turn gremlins into mist.</p>
+              </div>
+              <div class="brief-card">
+                <div class="brief-key">E</div>
+                <h3>Handle it</h3>
+                <p>Clear the floor, then clock out at the host stand. Or find the rumoured "emergency tool" first.</p>
+              </div>
+            </div>
+            <div class="start-note">
+              <span class="dot"></span>
+              <p>Ten acid-green chaos gremlins. One boss. A very bad night for the security deposit.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- pause screen -->
+      <div class="screen hidden" id="pauseScreen">
+        <div class="panel">
+          <div class="eyebrow">SHIFT ON HOLD</div>
+          <h2 class="panel-title">PAUSED</h2>
+          <p class="panel-copy">The gremlins are still making a mess. They can wait.</p>
+          <div class="control-row">
+            <span><kbd>WASD</kbd> move</span>
+            <span><kbd>Mouse</kbd> look</span>
+            <span><kbd>LMB</kbd> swing</span>
+            <span><kbd>Q</kbd> berserk</span>
+            <span><kbd>E</kbd> use</span>
+            <span><kbd>1</kbd>/<kbd>2</kbd> weapons</span>
+          </div>
+          <div class="button-row">
+            <button class="btn-primary" id="resumeBtn" type="button"><span>BACK TO WORK</span><small>Click to capture the mouse</small></button>
+            <button class="btn-ghost" id="restartBtn" type="button">RESTART SHIFT</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- end screen -->
+      <div class="screen hidden" id="endScreen">
+        <div class="panel end-panel">
+          <div class="eyebrow" id="endEyebrow">SHIFT COMPLETE</div>
+          <h2 class="panel-title" id="endTitle">CLOCKED OUT</h2>
+          <p class="panel-copy" id="endCopy"></p>
+          <div class="boss-verdict" id="bossVerdict">BOSS: STILL EMPLOYED</div>
+          <div class="result-grid">
+            <div><span>GREMLINS</span><strong id="finalKills">0</strong></div>
+            <div><span>SCORE</span><strong id="finalScore">0</strong></div>
+            <div><span>BEST COMBO</span><strong id="finalCombo">x1</strong></div>
+            <div><span>MESS LEFT</span><strong id="finalMess">0</strong></div>
+          </div>
+          <p class="best-line" id="bestLine">BEST SCORE: 0</p>
+          <div class="button-row">
+            <button class="btn-primary" id="againBtn" type="button"><span>CLOCK IN AGAIN</span><small>Press Enter</small></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- pointer-lock helper -->
+      <div class="lock-helper hidden" id="lockHelper">CLICK TO CAPTURE THE MOUSE</div>
+    </section>
+  </main>
+</body>
+</html>

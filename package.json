@@ -1,0 +1,13 @@
+{
+  "name": "1001-nights-graveyard-shift",
+  "version": "1.0.0",
+  "description": "First-person broom rampage through a 3D 1001 Nuits restaurant.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python -m http.server 4173 --bind 127.0.0.1"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  }
+}
