@@ -4,48 +4,44 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0b0908">
-  <title>1001 Nights — Graveyard Shift</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0908'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%23e9b65a' stroke-width='5'/%3E%3Cpath d='M18 46 36 20' stroke='%23e9b65a' stroke-width='7' stroke-linecap='round'/%3E%3Cpath d='m38 20 5-11 10 8-4 12z' fill='%23c52d24' stroke='%23e9b65a' stroke-width='3'/%3E%3C/svg%3E">
+  <title>1001 Nights — Dinner Rush</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0908'/%3E%3Ccircle cx='32' cy='33' r='24' fill='none' stroke='%23e9b65a' stroke-width='5'/%3E%3Ccircle cx='32' cy='35' r='12' fill='%23c52d24'/%3E%3Cpath d='M22 22c3-5 7-8 10-8s7 3 10 8' fill='none' stroke='%23e9b65a' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Bebas+Neue&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="rush.css">
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js" } }
   </script>
   <script type="module" src="game.js"></script>
 </head>
 <body>
-  <main class="frame" aria-label="1001 Nights: Graveyard Shift">
+  <main class="frame" aria-label="1001 Nights: Dinner Rush">
     <section class="stage" id="stage">
-      <canvas id="game" aria-label="First-person view of the 1001 Nuits restaurant."></canvas>
+      <canvas id="game" aria-label="First-person view of the 1001 Nuits restaurant dining room."></canvas>
 
       <!-- full-screen effect layers -->
       <div class="fx-layer" id="goreOverlay" aria-hidden="true"></div>
-      <div class="fx-layer" id="saltOverlay" aria-hidden="true"></div>
-      <div class="fx-layer" id="berserkOverlay" aria-hidden="true"></div>
-      <div class="fx-layer" id="hurtOverlay" aria-hidden="true"></div>
+      <div class="fx-layer" id="postalOverlay" aria-hidden="true"></div>
       <div class="fx-layer" id="flashOverlay" aria-hidden="true"></div>
 
       <!-- in-game HUD -->
       <div class="hud" id="hud">
+        <div class="bubbles" id="bubbles" aria-hidden="true"></div>
+
         <div class="hud-top">
           <div class="brand-panel">
-            <div class="brand-seal" aria-hidden="true">
-              <span>1001</span>
-            </div>
+            <div class="brand-seal" aria-hidden="true"><span>1001</span></div>
             <div class="brand-copy">
               <strong>1001 NUITS</strong>
-              <span>GRAVEYARD SHIFT</span>
+              <span>DINNER RUSH</span>
             </div>
           </div>
 
-          <div class="boss-panel hidden" id="bossPanel">
-            <div class="boss-heading">
-              <span>SHIFT MANAGER</span>
-              <strong>THE BOSS</strong>
-            </div>
-            <div class="boss-track"><div class="boss-fill" id="bossFill"></div></div>
+          <div class="boss-shout hidden" id="bossShout" role="status" aria-live="polite">
+            <span class="boss-shout-tag">BOSS</span>
+            <p id="bossShoutText"></p>
           </div>
 
           <div class="hud-right">
@@ -55,12 +51,12 @@
             </div>
             <div class="stats-panel">
               <div class="stat">
-                <span>GREMLINS</span>
-                <strong id="gremlinCount">10</strong>
+                <span>SERVED</span>
+                <strong><span id="servedCount">0</span><small>/<span id="servedGoal">18</span></small></strong>
               </div>
-              <div class="stat">
-                <span>MESS</span>
-                <strong id="messCount">0</strong>
+              <div class="stat stat-walkout">
+                <span>WALKOUTS</span>
+                <strong><span id="walkoutCount">0</span><small>/<span id="walkoutGoal">5</span></small></strong>
               </div>
               <div class="stat stat-score">
                 <span>SCORE</span>
@@ -70,86 +66,145 @@
           </div>
         </div>
 
-        <div class="crosshair" id="crosshair" aria-hidden="true">
-          <i></i><i></i><i></i><i></i><b></b>
-        </div>
-        <div class="hitmarker" id="hitmarker" aria-hidden="true">
-          <i></i><i></i><i></i><i></i>
-        </div>
+        <div class="crosshair" id="crosshair" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+        <div class="hitmarker" id="hitmarker" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
         <div class="bottom-hud">
-          <div class="rage-panel" id="ragePanel">
-            <div class="rage-title">
-              <span class="rage-label">RAGE</span>
-              <span class="rage-status" id="rageStatus">READY</span>
+          <div class="platter-panel service-only" id="platterPanel">
+            <div class="platter-heading">
+              <span class="platter-label">PLATTER</span>
+              <span class="platter-count" id="platterCount">0 / 9</span>
             </div>
-            <div class="rage-track">
-              <div class="rage-fill" id="rageFill"></div>
-              <div class="rage-ticks" aria-hidden="true"></div>
-            </div>
-            <div class="rage-key"><kbd>Q</kbd> unleash berserk</div>
+            <div class="platter-slots" id="platterSlots"></div>
+            <div class="platter-hint"><kbd>E</kbd> prep station &middot; one big platter &middot; nine plates max</div>
           </div>
 
-          <div class="weapon-panel" id="weaponPanel">
-            <div class="weapon-slots">
-              <span class="slot active" id="slotBroom"><kbd>1</kbd> BROOM</span>
-              <span class="slot locked" id="slotShotgun"><kbd>2</kbd> ???</span>
-            </div>
-            <div class="weapon-readout">
-              <span class="weapon-name" id="weaponName">SWEEPING BROOM</span>
-              <strong class="ammo" id="ammoValue">∞</strong>
-            </div>
+          <div class="mode-panel" id="modePanel">
+            <div class="mode-heading"><span id="modeLabel">MODE</span><span class="mode-status" id="modeStatus">ON THE CLOCK</span></div>
+            <strong class="mode-name" id="modeName">FAST HANDS</strong>
+            <div class="mode-hint service-only"><kbd>F</kbd> GO POSTAL</div>
+            <div class="mode-hint postal-only"><kbd>LMB</kbd> / <kbd>SPACE</kbd> PUNCH &middot; <span id="targetCount">0 / 12 DOWN</span></div>
           </div>
         </div>
 
         <div class="toast hidden" id="toast"></div>
         <div class="interact hidden" id="interactPrompt"><kbd>E</kbd><span id="promptText"></span></div>
-        <div class="subtitle hidden" id="subtitle"></div>
-        <div class="key-hint" id="keyHint">WASD move · Mouse look · LMB swing · Q berserk · E use · 1/2 weapons</div>
-        <div class="berserk-banner" id="berserkBanner" aria-hidden="true">BERSERK</div>
+        <div class="key-hint" id="keyHint">WASD move &middot; SHIFT sprint &middot; E prep / serve &middot; F go postal</div>
+        <div class="postal-banner" id="postalBanner" aria-hidden="true">GOING POSTAL</div>
         <div class="popups" id="popups" aria-hidden="true"></div>
+      </div>
+
+      <!-- food prep overlay -->
+      <div class="prep-panel hidden" id="prepPanel" role="dialog" aria-label="Food prep station">
+        <div class="prep-head">
+          <div>
+            <div class="eyebrow">KITCHEN &middot; ORDER UP</div>
+            <h2>FOOD PREP STATION</h2>
+          </div>
+          <button class="prep-close" id="prepClose" type="button"><kbd>E</kbd> BACK TO THE FLOOR</button>
+        </div>
+        <div class="prep-platter-row">
+          <span class="prep-small">PLATTER</span>
+          <div class="prep-platter" id="prepPlatter"></div>
+          <span class="prep-count" id="prepCount">0/9</span>
+          <button class="prep-dump" id="prepDump" type="button">DUMP PLATTER</button>
+        </div>
+        <div class="prep-body">
+          <div class="prep-menu">
+            <div class="prep-section-title">DISHES <small>click or press 1&ndash;7</small></div>
+            <div class="dish-grid" id="dishGrid">
+              <button class="dish-btn tako" data-dish="takoyaki" type="button">
+                <span class="dish-num">1</span>
+                <span class="dish-title">TAKOYAKI</span>
+                <span class="dish-sub">Decorate it: pick 2 garnishes below</span>
+              </button>
+              <button class="dish-btn" data-dish="general" type="button">
+                <span class="dish-num">2</span>
+                <span class="dish-title">GENERAL TAO</span>
+                <span class="dish-sub">Sesame seeds</span>
+              </button>
+              <button class="dish-btn" data-dish="popcorn" type="button">
+                <span class="dish-num">3</span>
+                <span class="dish-title">POPCORN CHICKEN</span>
+                <span class="dish-sub">Honey garlic</span>
+              </button>
+              <button class="dish-btn" data-dish="tempura" type="button">
+                <span class="dish-num">4</span>
+                <span class="dish-title">SHRIMP TEMPURA</span>
+                <span class="dish-sub">Container of tempura sauce</span>
+              </button>
+              <button class="dish-btn" data-dish="seaweed" type="button">
+                <span class="dish-num">5</span>
+                <span class="dish-title">SEAWEED SALAD</span>
+                <span class="dish-sub">Tiny little cup</span>
+              </button>
+              <button class="dish-btn" data-dish="kimchi" type="button">
+                <span class="dish-num">6</span>
+                <span class="dish-title">KIMCHI</span>
+                <span class="dish-sub">Tiny little cup</span>
+              </button>
+              <button class="dish-btn" data-dish="miso" type="button">
+                <span class="dish-num">7</span>
+                <span class="dish-title">MISO SOUP</span>
+                <span class="dish-sub">Bowl</span>
+              </button>
+            </div>
+            <div class="garnish-title">TAKOYAKI GARNISHES <small>pick exactly 2 &middot; Z X C V</small></div>
+            <div class="garnish-row" id="garnishRow">
+              <button class="garnish-chip" data-garnish="honey" type="button"><span class="chip-dot honey"></span>HONEY GARLIC <kbd>Z</kbd></button>
+              <button class="garnish-chip" data-garnish="teriyaki" type="button"><span class="chip-dot teriyaki"></span>TERIYAKI <kbd>X</kbd></button>
+              <button class="garnish-chip" data-garnish="bonito" type="button"><span class="chip-dot bonito"></span>BONITO FLAKES <kbd>C</kbd></button>
+              <button class="garnish-chip" data-garnish="seaweed" type="button"><span class="chip-dot seaweed"></span>SEAWEED <kbd>V</kbd></button>
+            </div>
+          </div>
+          <div class="prep-orders">
+            <div class="prep-section-title">TABLES WAITING <small>live orders</small></div>
+            <div class="prep-orders-list" id="prepOrders"></div>
+          </div>
+        </div>
+        <div class="prep-foot">The rush keeps moving while you prep. Load the platter, then press E to get back on the floor.</div>
       </div>
 
       <!-- start screen -->
       <div class="screen" id="startScreen">
         <div class="start-content">
           <div class="start-left">
-            <div class="eyebrow">1001 NUITS · CUISINE ASIATIQUES · STAFF ONLY</div>
+            <div class="eyebrow">1001 NUITS &middot; CUISINE ASIATIQUES &middot; STAFF ONLY</div>
             <h1 class="logo-title">1001 <em>NIGHTS</em></h1>
-            <div class="sub-title">GRAVEYARD SHIFT</div>
-            <p class="lede">It is 11:47 PM. Ten salt-throwing, table-kicking little gremlins have taken over the dining room. You have a broom, a full tank of rage, and nothing left to lose.</p>
-            <div class="rumour"><span>RUMOUR</span> Something heavy is taped under the kitchen prep station.</div>
+            <div class="sub-title">DINNER RUSH</div>
+            <p class="lede">It is 11:47 PM and the dining room is full. Load up to nine plates on one big platter, top every dish the way the table wants it, and run. The boss is screaming. The chef is... somewhere.</p>
+            <div class="rumour"><span>RUMOUR</span> The kitchen prep station can fit nine plates. The chef has not slept since Tuesday.</div>
             <button class="btn-primary" id="startBtn" type="button">
               <span>CLOCK IN</span>
-              <small>Mouse + keyboard · headphones on</small>
+              <small>Mouse + keyboard &middot; headphones on</small>
             </button>
           </div>
           <div class="start-right">
             <div class="briefing">
               <div class="brief-card">
                 <div class="brief-key">WASD</div>
-                <h3>Patrol</h3>
-                <p>Move with WASD. Look with the mouse. Do not let the little monsters hide behind the booths.</p>
-              </div>
-              <div class="brief-card">
-                <div class="brief-key">LMB</div>
-                <h3>Swing</h3>
-                <p>Left click swings the broom in a wide arc. Every hit paints the marble green.</p>
-              </div>
-              <div class="brief-card">
-                <div class="brief-key">Q</div>
-                <h3>Berserk</h3>
-                <p>Rage starts full. Unleash it to move faster, hit harder and turn gremlins into mist.</p>
+                <h3>Run the floor</h3>
+                <p>Hold Shift to sprint. Every table shows a bubble with its dish, garnish and patience bar.</p>
               </div>
               <div class="brief-card">
                 <div class="brief-key">E</div>
-                <h3>Handle it</h3>
-                <p>Clear the floor, then clock out at the host stand. Or find the rumoured "emergency tool" first.</p>
+                <h3>Prep &amp; serve</h3>
+                <p>Open the food prep station, build the order, then press E at a table to serve the matching dish.</p>
+              </div>
+              <div class="brief-card">
+                <div class="brief-key">1&ndash;7</div>
+                <h3>Top it right</h3>
+                <p>Takoyaki takes two garnishes. General Tao gets sesame, popcorn chicken gets honey garlic, tempura gets sauce.</p>
+              </div>
+              <div class="brief-card">
+                <div class="brief-key">F</div>
+                <h3>Go postal</h3>
+                <p>Drop the platter and use your bare fists. Everybody is a target. Hit them until they stumble and burst.</p>
               </div>
             </div>
             <div class="start-note">
               <span class="dot"></span>
-              <p>Ten acid-green chaos gremlins. One boss. A very bad night for the security deposit.</p>
+              <p>18 customers. 5 walkouts and you're fired. One big platter. One very bad boss.</p>
             </div>
           </div>
         </div>
@@ -160,14 +215,15 @@
         <div class="panel">
           <div class="eyebrow">SHIFT ON HOLD</div>
           <h2 class="panel-title">PAUSED</h2>
-          <p class="panel-copy">The gremlins are still making a mess. They can wait.</p>
+          <p class="panel-copy">The customers are still waiting. They can wait a little longer.</p>
           <div class="control-row">
             <span><kbd>WASD</kbd> move</span>
+            <span><kbd>Shift</kbd> sprint</span>
             <span><kbd>Mouse</kbd> look</span>
-            <span><kbd>LMB</kbd> swing</span>
-            <span><kbd>Q</kbd> berserk</span>
-            <span><kbd>E</kbd> use</span>
-            <span><kbd>1</kbd>/<kbd>2</kbd> weapons</span>
+            <span><kbd>E</kbd> prep / serve</span>
+            <span><kbd>1&ndash;7</kbd> dishes</span>
+            <span><kbd>F</kbd> go postal</span>
+            <span><kbd>LMB</kbd> punch</span>
           </div>
           <div class="button-row">
             <button class="btn-primary" id="resumeBtn" type="button"><span>BACK TO WORK</span><small>Click to capture the mouse</small></button>
@@ -180,14 +236,14 @@
       <div class="screen hidden" id="endScreen">
         <div class="panel end-panel">
           <div class="eyebrow" id="endEyebrow">SHIFT COMPLETE</div>
-          <h2 class="panel-title" id="endTitle">CLOCKED OUT</h2>
+          <h2 class="panel-title" id="endTitle">SHIFT SURVIVED</h2>
           <p class="panel-copy" id="endCopy"></p>
-          <div class="boss-verdict" id="bossVerdict">BOSS: STILL EMPLOYED</div>
+          <div class="boss-verdict" id="bossVerdict">BOSS: STILL SCREAMING</div>
           <div class="result-grid">
-            <div><span>GREMLINS</span><strong id="finalKills">0</strong></div>
-            <div><span>SCORE</span><strong id="finalScore">0</strong></div>
-            <div><span>BEST COMBO</span><strong id="finalCombo">x1</strong></div>
-            <div><span>MESS LEFT</span><strong id="finalMess">0</strong></div>
+            <div><span id="finalLabel1">SERVED</span><strong id="finalValue1">0</strong></div>
+            <div><span id="finalLabel2">SCORE</span><strong id="finalValue2">0</strong></div>
+            <div><span id="finalLabel3">BEST COMBO</span><strong id="finalValue3">x1</strong></div>
+            <div><span id="finalLabel4">WALKOUTS</span><strong id="finalValue4">0</strong></div>
           </div>
           <p class="best-line" id="bestLine">BEST SCORE: 0</p>
           <div class="button-row">
@@ -196,7 +252,6 @@
         </div>
       </div>
 
-      <!-- pointer-lock helper -->
       <div class="lock-helper hidden" id="lockHelper">CLICK TO CAPTURE THE MOUSE</div>
     </section>
   </main>

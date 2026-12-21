@@ -1117,10 +1117,10 @@ export function buildRestaurant(scene) {
         c.fillStyle = '#f1dc63'; c.fillRect(0, 0, w, h);
         c.fillStyle = '#b79c27'; c.fillRect(0, h - 10, w, 10);
         c.fillStyle = '#1d1710'; c.font = 'bold 35px Arial, sans-serif'; c.textAlign = 'center';
-        c.fillText('DO NOT', w / 2, 58);
-        c.fillText('TOUCH', w / 2, 100);
+        c.fillText('PLATE IT', w / 2, 58);
+        c.fillText('OR ELSE', w / 2, 100);
         c.font = 'bold 23px Arial, sans-serif';
-        c.fillText('(ESP. YOU)', w / 2, 140);
+        c.fillText('(9 MAX)', w / 2, 140);
         c.font = 'bold 17px Arial, sans-serif'; c.fillStyle = '#6f2a1b';
         c.fillText('— MGMT', w / 2, 170);
       }),
@@ -1129,6 +1129,23 @@ export function buildRestaurant(scene) {
     });
     note.map.wrapS = note.map.wrapT = THREE.ClampToEdgeWrapping;
     plane(scene, 0.25, 0.19, note, -8.62, 0.865, tz + 0.48);
+
+    // garnish tubs: honey garlic, teriyaki, bonito flakes, seaweed
+    const tubColors = [0xe6a52c, 0x7a3a17, 0xe0a98f, 0x2f5a2b];
+    tubColors.forEach((color, i) => {
+      const gx = -10.18 + i * 0.32, gz = -4.6;
+      cyl(scene, 0.058, 0.05, 0.075, M.stainless, gx, 1.04, gz, 14);
+      cyl(scene, 0.05, 0.05, 0.03, new THREE.MeshStandardMaterial({ color, roughness: 0.62 }), gx, 1.075, gz, 14);
+      cyl(scene, 0.06, 0.06, 0.014, M.blackMetal, gx, 1.105, gz, 14);
+    });
+    const prepSignTex = texture(512, 128, (c, w, h) => {
+      c.fillStyle = '#17110d'; c.fillRect(0, 0, w, h);
+      c.strokeStyle = '#c99b45'; c.lineWidth = 6; c.strokeRect(8, 8, w - 16, h - 16);
+      c.fillStyle = '#ffd166'; c.font = 'bold 66px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText('FOOD PREP', w / 2, h / 2 + 4);
+    });
+    prepSignTex.wrapS = prepSignTex.wrapT = THREE.ClampToEdgeWrapping;
+    plane(scene, 2.3, 0.44, new THREE.MeshBasicMaterial({ map: prepSignTex, toneMapped: false }), -9.3, 4.02, -5.56);
   }
 
   /* ============================================================
@@ -1391,13 +1408,9 @@ export function buildRestaurant(scene) {
 
   return {
     colliders: COLLIDERS,
-    clockPoint: new THREE.Vector3(0, 0, 10.05),
-    gunPoint: new THREE.Vector3(-9.38, 0.43, -4.9),
-    bossStart: new THREE.Vector3(0.0, 0, -4.8),
-    spawnSeeds: [
-      [-6.7, -9.0], [-3.0, 3.2], [0.1, 4.7], [0.2, -1.7], [0.2, -8.0],
-      [3.0, 5.1], [6.8, -3.4], [9.4, -4.0], [7.2, 1.0], [-6.55, -1.6],
-    ],
+    prepPoint: new THREE.Vector3(-8.9, 1.0, -4.85),
+    chefPoint: new THREE.Vector3(-9.35, 0, -3.0),
+    bossStart: new THREE.Vector3(-6.0, 0, -2.55),
     dust,
   };
 }
